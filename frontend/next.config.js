@@ -7,7 +7,7 @@ const nextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
-    root: process.cwd(),
+    root: __dirname,
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
