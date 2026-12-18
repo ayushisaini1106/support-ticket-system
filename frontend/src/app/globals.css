@@ -1,0 +1,87 @@
+
+@import "tailwindcss";
+
+:root {
+  --background: #f8f9fc;
+  --foreground: #172033;
+  --primary: #635bff;
+  --sidebar: #171b2e;
+  --muted: #8b93a7;
+  --border: #e9ebf2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+::selection {
+  background: #dedbff;
+  color: #4338ca;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #d4d8e3;
+  border-radius: 10px;
+}
+
+.card-shadow {
+  box-shadow: 0 2px 12px rgba(20, 30, 60, 0.035);
+}
+
+.input-field {
+  width: 100%;
+  border: 1px solid #e5e7ef;
+  border-radius: 9px;
+  padding: 11px 13px;
+  outline: none;
+  background: white;
+  color: #172033;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-field:focus {
+  border-color: #635bff;
+  box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.1);
+}
+
+.input-field::placeholder {
+  color: #a5aabd;
+}
+
+@media (max-width: 640px) {
+  .mobile-table {
+    overflow-x: auto;
+  }
+}
