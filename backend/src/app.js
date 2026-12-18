@@ -16,11 +16,14 @@ const errorMiddleware = require("./middlewares/error.middleware");
 
 const app = express();
 
-const allowedOrigins = (
-  process.env.CLIENT_URL || "http://localhost:3000"
-)
-  .split(",")
-  .map((origin) => origin.trim());
+const allowedOrigins = [
+  "https://support-ticket-system-r4bi.vercel.app",
+  "https://support-ticket-system-r4bi-bgonru9dj.vercel.app",
+  ...(process.env.CLIENT_URL || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+];
 
 const isAllowedDevelopmentOrigin = (origin) => {
   if (process.env.NODE_ENV === "production") return false;
@@ -52,6 +55,8 @@ app.use(
       return callback(new Error("CORS origin not allowed"));
     },
     credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 

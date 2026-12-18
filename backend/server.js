@@ -18,42 +18,42 @@
 
 
 
-require("dotenv").config();
 
-const app = require("./src/app");
-const connectDB = require("./src/config/db");
+const express = require("express");
+const cors = require("cors");
 
-const PORT = process.env.PORT || 5000;
+const app = express();
 
-const startServer = async () => {
-  try {
-    if (!process.env.MONGODB_URI) {
-      throw new Error("MONGODB_URI is missing in environment variables");
-    }
+const allowedOrigins = [
+  "https://support-ticket-system-r4bi.vercel.app",
+  "https://support-ticket-system-r4bi-bgonru9dj.vercel.app",
+];
 
-    await connectDB();
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/support-ticket-system-r4bi-[a-z0-9-]+\.vercel\.app$/.test(origin)
+      ) {
+        return callback(null, true);
+      }
 
-    const server = app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
-      console.log(`Health: http://localhost:${PORT}/api/health`);
-    });
+      return callback(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
 
-    const shutdown = (signal) => {
-      console.log(`${signal} received. Shutting down...`);
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-      server.close(async () => {
-        const mongoose = require("mongoose");
-        await mongoose.connection.close();
-        process.exit(0);
-      });
-    };
+// Keep your existing routes below this line.
+// Example:
+// app.use("/api/auth", authRoutes);
+// app.use("/api/tickets", ticketRoutes);
 
-    process.on("SIGTERM", () => shutdown("SIGTERM"));
-    process.on("SIGINT", () => shutdown("SIGINT"));
-  } catch (error) {
-    console.error("Server startup failed:", error.message);
-    process.exit(1);
-  }
-};
-
-startServer();
+module.exports = app;
