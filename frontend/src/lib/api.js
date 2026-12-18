@@ -3,11 +3,16 @@ import axios from "axios";
 import { logout } from "./auth";
 
 const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+const normalizeApiUrl = (url) => {
+  const normalizedUrl = url.replace(/\/+$/, "");
+  return /\/api$/i.test(normalizedUrl)
+    ? normalizedUrl
+    : `${normalizedUrl}/api`;
+};
+
 const apiBaseUrl =
-  configuredApiUrl ||
-  (process.env.NODE_ENV === "development"
-    ? "http://localhost:5000/api"
-    : "");
+  (configuredApiUrl && normalizeApiUrl(configuredApiUrl)) ||
+  (process.env.NODE_ENV === "development" ? "http://localhost:5000/api" : "");
 
 const invalidProductionApiUrl = (() => {
   if (process.env.NODE_ENV !== "production") return false;
