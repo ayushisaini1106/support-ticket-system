@@ -76,10 +76,10 @@ Ensure Atlas network access allows the backend host to connect. Do not commit `.
 
 ### Frontend on Vercel
 
-Import the repository into Vercel, set the project root directory to `frontend`, and add this environment variable:
+Import the repository into Vercel, select the **Next.js** framework, set the project root directory to `frontend`, and add this environment variable:
 
 - `NEXT_PUBLIC_API_URL=https://your-backend-host/api`
 
-Deploy using the standard Next.js build. The API must be publicly reachable over HTTPS and its `CLIENT_URL` must include the deployed Vercel origin. Redeploy after changing environment variables.
+The frontend directory must be committed as normal files in this repository, not only as a Git submodule pointer. Never set the production API URL to `localhost`; Vercel users' browsers cannot reach a backend running on your computer. The API must be publicly reachable over HTTPS and its `CLIENT_URL` must include the deployed Vercel origin. Redeploy after changing environment variables.
 
-The frontend deployment cannot be completed from a local checkout without access to the owner's Vercel project/account and a Git remote connected to the repository.
+The frontend can build without a deployed API, but authentication and ticket data require the public backend and MongoDB Atlas configuration described above.
