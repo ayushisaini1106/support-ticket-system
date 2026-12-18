@@ -25,12 +25,14 @@ The application stores users, tickets, ticket comments, and activity history in 
 5. Install and start Next.js:
 
    ```powershell
-   cd frontend
-   npm install
+   cd ..
    npm run dev
    ```
 
 6. Open `http://localhost:3000/register` to create a user. The API health check is `http://localhost:5000/api/health`.
+   If port 3000 is already occupied, Next.js will choose another available port; development CORS accepts localhost origins on any port.
+
+Run the frontend production build from the workspace root with `npm run build`. Run `npm run lint` for frontend linting.
 
 ## Create an agent account
 
@@ -49,6 +51,7 @@ Sign out and sign back in after changing the role so the client has a fresh user
 
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
 - `GET /api/dashboard/stats`
+- `GET /api/notifications` (recent activity on tickets visible to the signed-in user)
 - `GET/POST /api/tickets` (search, status/priority/category filters, pagination)
 - `GET/PATCH/DELETE /api/tickets/:id`
 - `POST /api/tickets/:id/comments`
