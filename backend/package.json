@@ -5,9 +5,11 @@
   "description": "Support Ticket Management System REST API",
   "main": "server.js",
   "scripts": {
-    "dev": "nodemon server.js",
-    "start": "node server.js"
-  },
+  "dev": "nodemon server.js",
+  "build": "node --check server.js",
+  "start": "node server.js"
+},
+
   "keywords": [
     "support-ticket",
     "express",
