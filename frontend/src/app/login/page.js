@@ -281,6 +281,7 @@ export default function LoginPage() {
                   id="email"
                   type="email"
                   name="email"
+                  suppressHydrationWarning
                   value={form.email}
                   onChange={handleChange}
                   placeholder="you@example.com"
@@ -311,6 +312,7 @@ export default function LoginPage() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   name="password"
+                  suppressHydrationWarning
                   value={form.password}
                   onChange={handleChange}
                   placeholder="Enter your password"
@@ -326,6 +328,7 @@ export default function LoginPage() {
 
                 <button
                   type="button"
+                  suppressHydrationWarning
                   onClick={() =>
                     setShowPassword((prev) => !prev)
                   }
@@ -346,6 +349,7 @@ export default function LoginPage() {
             {/* Submit */}
             <button
               type="submit"
+              suppressHydrationWarning
               disabled={loading}
               className="w-full rounded-lg bg-[#635bff] py-3 font-semibold text-white transition hover:bg-[#5148e5] disabled:cursor-not-allowed disabled:opacity-60"
             >
