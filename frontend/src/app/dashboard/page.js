@@ -5,13 +5,18 @@ import { useEffect, useState } from "react";
 import api from "../../lib/api";
 import {
   Ticket,
-  Clock,
+  Clock3,
   CheckCircle2,
   AlertCircle,
   RefreshCw,
   ArrowUpRight,
   Plus,
   Search,
+  Activity,
+  CalendarDays,
+  Sparkles,
+  ChevronRight,
+  Inbox,
 } from "lucide-react";
 import Link from "next/link";
 import useAuthUser from "@/hooks/useAuthUser";
@@ -19,83 +24,111 @@ import useAuthUser from "@/hooks/useAuthUser";
 const statCards = [
   {
     key: "total",
-    title: "Total Tickets",
+    title: "Total tickets",
     icon: Ticket,
-    color: "bg-violet-100 text-violet-600",
+    tone: "violet",
   },
   {
     key: "open",
-    title: "Open Tickets",
+    title: "Open tickets",
     icon: AlertCircle,
-    color: "bg-blue-100 text-blue-600",
+    tone: "blue",
   },
   {
     key: "inProgress",
-    title: "In Progress",
-    icon: Clock,
-    color: "bg-amber-100 text-amber-600",
+    title: "In progress",
+    icon: Clock3,
+    tone: "amber",
   },
   {
     key: "resolved",
     title: "Resolved",
     icon: CheckCircle2,
-    color: "bg-emerald-100 text-emerald-600",
+    tone: "green",
   },
 ];
 
 const agentStatCards = [
   {
     key: "totalAssigned",
-    title: "Assigned to Me",
+    title: "Assigned to me",
     icon: Ticket,
-    color: "bg-violet-100 text-violet-600",
+    tone: "violet",
   },
   {
     key: "open",
-    title: "Open Assigned",
+    title: "Open assigned",
     icon: AlertCircle,
-    color: "bg-blue-100 text-blue-600",
+    tone: "blue",
   },
   {
     key: "inProgress",
-    title: "In Progress",
-    icon: Clock,
-    color: "bg-amber-100 text-amber-600",
+    title: "In progress",
+    icon: Clock3,
+    tone: "amber",
   },
   {
     key: "resolved",
     title: "Resolved",
     icon: CheckCircle2,
-    color: "bg-emerald-100 text-emerald-600",
+    tone: "green",
   },
   {
     key: "pending",
-    title: "Unassigned Queue",
-    icon: AlertCircle,
-    color: "bg-rose-100 text-rose-600",
+    title: "Unassigned queue",
+    icon: Inbox,
+    tone: "rose",
   },
 ];
 
+const toneStyles = {
+  violet: {
+    icon: "bg-violet-100 text-violet-700",
+    accent: "bg-violet-500",
+    number: "text-violet-700",
+  },
+  blue: {
+    icon: "bg-blue-100 text-blue-700",
+    accent: "bg-blue-500",
+    number: "text-blue-700",
+  },
+  amber: {
+    icon: "bg-amber-100 text-amber-700",
+    accent: "bg-amber-500",
+    number: "text-amber-700",
+  },
+  green: {
+    icon: "bg-emerald-100 text-emerald-700",
+    accent: "bg-emerald-500",
+    number: "text-emerald-700",
+  },
+  rose: {
+    icon: "bg-rose-100 text-rose-700",
+    accent: "bg-rose-500",
+    number: "text-rose-700",
+  },
+};
+
 function getStatusStyle(status) {
   const styles = {
-    OPEN: "bg-blue-50 text-blue-700",
-    IN_PROGRESS: "bg-amber-50 text-amber-700",
-    RESOLVED: "bg-emerald-50 text-emerald-700",
-    CLOSED: "bg-gray-100 text-gray-600",
+    OPEN: "bg-sky-50 text-sky-700 ring-sky-200",
+    IN_PROGRESS: "bg-amber-50 text-amber-700 ring-amber-200",
+    RESOLVED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    CLOSED: "bg-slate-100 text-slate-600 ring-slate-200",
   };
 
-  return styles[status] || "bg-gray-100 text-gray-600";
+  return styles[status] || "bg-slate-100 text-slate-600 ring-slate-200";
 }
 
 function getPriorityStyle(priority) {
   const styles = {
-    LOW: "text-gray-500",
+    LOW: "text-slate-500",
     MEDIUM: "text-blue-600",
     HIGH: "text-orange-600",
-    URGENT: "text-red-600",
+    URGENT: "text-rose-600",
   };
 
-  return styles[priority] || "text-gray-500";
+  return styles[priority] || "text-slate-500";
 }
 
 function formatDate(date) {
@@ -207,42 +240,126 @@ export default function DashboardPage() {
   }, [user]);
 
   return (
-    <div className="space-y-7">
-      {/* Page Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <main className="mx-auto w-full max-w-[1500px] space-y-6 pb-8">
+      {/* Top intro and quick action */}
+      <header className="flex flex-col justify-between gap-5 border-b border-slate-200 pb-6 md:flex-row md:items-end">
         <div>
-          <p className="text-sm text-gray-500">
-            Overview / Dashboard
-          </p>
-
-          <h1 className="mt-1 text-2xl font-bold text-gray-900">
-            {isAgent ? "Agent Dashboard" : "Dashboard"}
+          <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-violet-600">
+            <span className="h-px w-7 bg-violet-500" />
+            TicketFlow workspace
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+            {isAgent ? "Agent command centre" : "Your support hub"}
           </h1>
-
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
             {isAgent
-              ? "Manage tickets assigned to you and review the unassigned queue."
-              : "Monitor and manage your support tickets."}
+              ? "A clear view of your workload, incoming requests and tickets that need your attention."
+              : "Keep track of your requests, see what is moving and find the help you need."}
           </p>
         </div>
 
-        <Link
-          href="/tickets/new"
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700"
-        >
-          <Plus size={17} />
-          Create Ticket
-        </Link>
-      </div>
-
-      {/* Error Message */}
-      {error && (
-        <div className="flex flex-col justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 sm:flex-row sm:items-center">
-          <p className="text-sm text-red-700">{error}</p>
-
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={refreshDashboard}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-red-700"
+            disabled={loading}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-violet-200 hover:text-violet-700 disabled:opacity-60"
+          >
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+            Refresh
+          </button>
+          <Link
+            href="/tickets/new"
+            className="inline-flex items-center gap-2 rounded-xl bg-violet-200 px-4 py-3 text-sm font-semibold !text-violet-600 shadow-lg shadow-violet-600/20 transition hover:-translate-y-0.5 hover:bg-violet-300"
+          >
+            <Plus size={17} />
+            Create ticket
+          </Link>
+        </div>
+      </header>
+
+      {/* Welcome strip */}
+      <section className="grid gap-4 lg:grid-cols-[1.5fr_0.8fr]">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#25234b] via-[#34316a] to-[#5145a8] p-6 text-white sm:p-7">
+          <div className="absolute -right-12 -top-16 h-48 w-48 rounded-full border-[28px] border-white/5" />
+          <div className="absolute -bottom-20 right-28 h-44 w-44 rounded-full bg-violet-300/10 blur-2xl" />
+          <div className="relative z-10">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-violet-100">
+              <Sparkles size={14} />
+              {isAgent ? "Agent workspace" : "Personal overview"}
+            </div>
+            <h2 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
+              {isAgent ? "Ready to make an impact?" : "Good to see you again"}
+              {user?.name ? `, ${user.name.split(" ")[0]}` : ""}
+            </h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-indigo-100/80">
+              {isAgent
+                ? "Review your assigned tickets and keep customers updated with timely resolutions."
+                : "Your support activity at a glance. Check the latest ticket updates or create a new request."}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-4 text-xs text-indigo-100/80">
+              <span className="inline-flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                Workspace active
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <CalendarDays size={14} />
+                {new Date().toLocaleDateString("en-IN", {
+                  weekday: "short",
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <Activity size={20} />
+              </div>
+              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-700">
+                Active
+              </span>
+            </div>
+            <p className="mt-5 text-sm font-semibold text-slate-500">
+              {isAgent ? "Current assignment load" : "Your ticket activity"}
+            </p>
+            <p className="mt-1 text-4xl font-bold tracking-tight text-slate-950">
+              {loading ? "—" : isAgent ? stats.totalAssigned : stats.total}
+            </p>
+            <p className="mt-2 text-xs leading-5 text-slate-400">
+              {isAgent
+                ? "Tickets currently assigned to your account."
+                : "Total support tickets created from your account."}
+            </p>
+          </div>
+          <Link
+            href="/tickets"
+            className="mt-5 inline-flex items-center justify-between border-t border-slate-100 pt-4 text-sm font-semibold text-violet-700 hover:text-violet-900"
+          >
+            Browse tickets <ArrowUpRight size={16} />
+          </Link>
+        </div>
+      </section>
+
+      {/* Error state */}
+      {error && (
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="mt-0.5 shrink-0 text-rose-600" size={19} />
+            <div>
+              <p className="text-sm font-semibold text-rose-800">
+                Dashboard could not be loaded
+              </p>
+              <p className="mt-1 text-sm text-rose-700">{error}</p>
+            </div>
+          </div>
+          <button
+            onClick={refreshDashboard}
+            className="inline-flex items-center gap-2 self-start rounded-lg bg-white px-3 py-2 text-sm font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100 sm:self-center"
           >
             <RefreshCw size={15} />
             Retry
@@ -250,193 +367,247 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Statistics */}
-      <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${isAgent ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}>
-        {visibleStatCards.map((card) => {
-          const Icon = card.icon;
-          const cardContent = (
-            <div
-              key={card.key}
-              className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm"
-            >
-              <div className="flex items-center justify-between">
-                <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${card.color}`}
-                >
-                  <Icon size={21} />
-                </div>
-
-                <ArrowUpRight size={17} className="text-gray-300" />
-              </div>
-
-              <p className="mt-5 text-sm text-gray-500">
-                {card.title}
-              </p>
-
-              <h2 className="mt-1 text-3xl font-bold text-gray-900">
-                {loading ? "—" : stats[card.key]}
-              </h2>
-            </div>
-          );
-
-          return isAgent && card.key === "pending" ? (
-            <Link
-              key={card.key}
-              href="/tickets?scope=unassigned&status=OPEN"
-              className="rounded-xl transition hover:-translate-y-0.5"
-            >
-              {cardContent}
-            </Link>
-          ) : cardContent;
-        })}
-      </div>
-
-      {/* Recent Tickets */}
-      <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
-        <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center">
+      {/* KPI tiles */}
+      <section>
+        <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">
-              {isAgent ? "Tickets Assigned to Me" : "Recent Tickets"}
+            <h2 className="text-lg font-bold text-slate-900">
+              {isAgent ? "Workload breakdown" : "Ticket summary"}
             </h2>
-
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-slate-500">
               {isAgent
-                ? "Your most recently assigned support requests."
-                : "Latest support requests."}
+                ? "Your queue, grouped by current ticket status."
+                : "Understand where your support requests stand."}
             </p>
           </div>
+          <span className="hidden text-xs font-medium text-slate-400 sm:block">
+            Updated from your workspace
+          </span>
+        </div>
 
-          <div className="flex flex-wrap gap-4">
-            {isAgent && (
-              <Link
-                href="/tickets?scope=unassigned&status=OPEN"
-                className="text-sm font-semibold text-violet-600 hover:text-violet-800"
+        <div
+          className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${
+            isAgent ? "xl:grid-cols-5" : "xl:grid-cols-4"
+          }`}
+        >
+          {visibleStatCards.map((card) => {
+            const Icon = card.icon;
+            const tone = toneStyles[card.tone];
+            const cardContent = (
+              <div
+                key={card.key}
+                className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
               >
-                Unassigned queue →
+                <div className={`absolute bottom-0 left-0 top-0 w-1 ${tone.accent}`} />
+                <div className="ml-1 flex items-center justify-between">
+                  <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone.icon}`}>
+                    <Icon size={19} />
+                  </div>
+                  <ArrowUpRight size={16} className="text-slate-300" />
+                </div>
+                <p className="ml-1 mt-5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {card.title}
+                </p>
+                <p className={`ml-1 mt-1 text-3xl font-bold tracking-tight ${tone.number}`}>
+                  {loading ? "—" : stats[card.key]}
+                </p>
+              </div>
+            );
+
+            return isAgent && card.key === "pending" ? (
+              <Link
+                key={card.key}
+                href="/tickets?scope=unassigned&status=OPEN"
+                className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+              >
+                {cardContent}
               </Link>
-            )}
+            ) : (
+              cardContent
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Recent tickets in a different card-list layout */}
+      <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-col justify-between gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:px-6">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
+                  <Ticket size={18} />
+                </span>
+                <div>
+                  <h2 className="font-bold text-slate-900">
+                    {isAgent ? "Your assigned tickets" : "Latest tickets"}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {isAgent
+                      ? "Recently assigned requests requiring attention."
+                      : "Your most recently created support requests."}
+                  </p>
+                </div>
+              </div>
+            </div>
             <Link
               href="/tickets"
-              className="text-sm font-semibold text-violet-600 hover:text-violet-800"
+              className="inline-flex items-center gap-1 self-start text-sm font-semibold text-violet-700 hover:text-violet-900 sm:self-center"
             >
-              View all tickets →
+              View all <ChevronRight size={16} />
             </Link>
+          </div>
+
+          {loading ? (
+            <div className="space-y-3 p-5">
+              {[1, 2, 3].map((item) => (
+                <div key={item} className="flex animate-pulse items-center gap-3 rounded-xl border border-slate-100 p-4">
+                  <div className="h-10 w-10 rounded-xl bg-slate-100" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3 w-2/5 rounded bg-slate-100" />
+                    <div className="h-2.5 w-1/3 rounded bg-slate-100" />
+                  </div>
+                  <div className="h-6 w-16 rounded-full bg-slate-100" />
+                </div>
+              ))}
+            </div>
+          ) : tickets.length === 0 ? (
+            <div className="flex flex-col items-center px-6 py-12 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                <Inbox size={25} />
+              </div>
+              <h3 className="mt-4 font-semibold text-slate-900">No tickets found</h3>
+              <p className="mt-1 max-w-sm text-sm leading-6 text-slate-500">
+                {isAgent
+                  ? "No tickets have been assigned to you yet."
+                  : "Create your first support ticket to get started."}
+              </p>
+              <Link
+                href="/tickets/new"
+                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-700"
+              >
+                <Plus size={16} /> Create ticket
+              </Link>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {tickets.map((ticket) => (
+                <Link
+                  href={`/tickets/${ticket._id || ticket.id}`}
+                  key={ticket._id || ticket.id}
+                  className="group flex flex-col gap-3 px-5 py-4 transition hover:bg-violet-50/40 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 group-hover:bg-violet-100 group-hover:text-violet-700">
+                      <Ticket size={17} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-800 group-hover:text-violet-800">
+                        {ticket.title}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
+                        <span>#{String(ticket._id || ticket.id).slice(-6)}</span>
+                        <span>•</span>
+                        <span>{ticket.category || "Uncategorised"}</span>
+                        {isAgent && (
+                          <>
+                            <span>•</span>
+                            <span>From {ticket.createdBy?.name || "Unknown"}</span>
+                          </>
+                        )}
+                        <span>•</span>
+                        <span>{formatDate(ticket.createdAt)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-3 pl-[52px] sm:pl-0">
+                    <span className={`text-[11px] font-bold ${getPriorityStyle(ticket.priority)}`}>
+                      {ticket.priority || "—"}
+                    </span>
+                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 ring-inset ${getStatusStyle(ticket.status)}`}>
+                      {(ticket.status || "UNKNOWN").replace("_", " ")}
+                    </span>
+                    <ArrowUpRight size={15} className="text-slate-300 transition group-hover:text-violet-600" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+          <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-3 text-xs text-slate-500 sm:px-6">
+            Showing {tickets.length} recent {tickets.length === 1 ? "ticket" : "tickets"}
           </div>
         </div>
 
-        {loading ? (
-          <div className="p-10 text-center text-sm text-gray-500">
-            Loading tickets...
+        {/* Side panel */}
+        <aside className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <Search size={17} />
+              </div>
+              <h3 className="font-bold text-slate-900">Quick access</h3>
+            </div>
+            <div className="mt-4 space-y-2">
+              {isAgent && (
+                <Link
+                  href="/tickets?scope=unassigned&status=OPEN"
+                  className="flex items-center justify-between rounded-xl border border-rose-100 bg-rose-50/60 px-3.5 py-3 text-sm font-semibold text-rose-800 transition hover:bg-rose-100"
+                >
+                  <span className="flex items-center gap-2">
+                    <Inbox size={16} /> Unassigned queue
+                  </span>
+                  <ChevronRight size={16} />
+                </Link>
+              )}
+              <Link
+                href="/tickets"
+                className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-3 text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"
+              >
+                <span className="flex items-center gap-2">
+                  <Ticket size={16} /> {isAgent ? "All tickets" : "My tickets"}
+                </span>
+                <ChevronRight size={16} />
+              </Link>
+              <Link
+                href="/tickets/new"
+                className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-3 text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"
+              >
+                <span className="flex items-center gap-2">
+                  <Plus size={16} /> Create a ticket
+                </span>
+                <ChevronRight size={16} />
+              </Link>
+            </div>
           </div>
-        ) : tickets.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-10 text-center">
-            <Ticket size={35} className="text-gray-300" />
 
-            <h3 className="mt-3 font-semibold text-gray-800">
-              No tickets found
-            </h3>
-
-            <p className="mt-1 text-sm text-gray-500">
+          <div className="rounded-2xl bg-[#24264b] p-5 text-white shadow-lg shadow-indigo-950/10">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-indigo-200">
+              <Activity size={19} />
+            </div>
+            <h3 className="mt-4 font-bold">Keep things moving</h3>
+            <p className="mt-2 text-xs leading-5 text-indigo-100/75">
               {isAgent
-                ? "No tickets have been assigned to you yet."
-                : "Create your first support ticket."}
+                ? "Review your queue regularly and update ticket progress so requesters stay informed."
+                : "Check your ticket status for the latest progress and updates from the support team."}
             </p>
-
             <Link
-              href="/tickets/new"
-              className="mt-4 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
+              href="/tickets"
+              className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-white hover:text-indigo-200"
             >
-              Create Ticket
+              Go to tickets <ArrowUpRight size={14} />
             </Link>
           </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[650px] text-left">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
-                <tr>
-                  <th className="px-5 py-4 font-semibold">
-                    Ticket
-                  </th>
-                  {isAgent && (
-                    <th className="px-5 py-4 font-semibold">Requester</th>
-                  )}
-                  <th className="px-5 py-4 font-semibold">
-                    Category
-                  </th>
-                  <th className="px-5 py-4 font-semibold">
-                    Priority
-                  </th>
-                  <th className="px-5 py-4 font-semibold">
-                    Status
-                  </th>
-                  <th className="px-5 py-4 font-semibold">
-                    Created
-                  </th>
-                </tr>
-              </thead>
+        </aside>
+      </section>
 
-              <tbody className="divide-y divide-gray-100">
-                {tickets.map((ticket) => (
-                  <tr
-                    key={ticket._id || ticket.id}
-                    className="transition hover:bg-gray-50"
-                  >
-                    <td className="px-5 py-4">
-                      <p className="font-semibold text-gray-800">
-                        {ticket.title}
-                      </p>
-
-                      <p className="mt-1 text-xs text-gray-400">
-                        #{String(ticket._id || ticket.id).slice(-6)}
-                      </p>
-                    </td>
-
-                    {isAgent && (
-                      <td className="px-5 py-4 text-sm text-gray-600">
-                        {ticket.createdBy?.name || "Unknown"}
-                      </td>
-                    )}
-                    <td className="px-5 py-4 text-sm text-gray-600">
-                      {ticket.category || "—"}
-                    </td>
-
-                    <td
-                      className={`px-5 py-4 text-sm font-semibold ${getPriorityStyle(
-                        ticket.priority
-                      )}`}
-                    >
-                      {ticket.priority || "—"}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(
-                          ticket.status
-                        )}`}
-                      >
-                        {(ticket.status || "UNKNOWN").replace(
-                          "_",
-                          " "
-                        )}
-                      </span>
-                    </td>
-
-                    <td className="px-5 py-4 text-sm text-gray-500">
-                      {formatDate(ticket.createdAt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Footer */}
-      <div className="flex items-center gap-2 text-xs text-gray-400">
-        <Search size={14} />
-        TicketFlow Support Management System
-      </div>
-    </div>
+      <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-400">
+        <span>TicketFlow · Support Management System</span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          Workspace overview
+        </span>
+      </footer>
+    </main>
   );
 }
