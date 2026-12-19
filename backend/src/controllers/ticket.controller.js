@@ -246,7 +246,7 @@ exports.updateTicket = async (req, res) => {
       });
     }
 
-    if (status !== undefined) {
+    if (status !== undefined && status !== ticket.status) {
       return res.status(403).json({
         success: false,
         message: "Only agents can change ticket status",
