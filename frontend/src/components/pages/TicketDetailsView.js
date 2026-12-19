@@ -86,7 +86,16 @@ export default function TicketDetailsPage() {
     setSaving(true);
     setError("");
     try {
-      await api.patch(`/tickets/${id}`, form);
+      const payload =
+        user?.role === "AGENT"
+          ? form
+          : {
+              title: form.title,
+              description: form.description,
+              category: form.category,
+              priority: form.priority,
+            };
+      await api.patch(`/tickets/${id}`, payload);
       await loadTicket();
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Unable to update ticket.");
