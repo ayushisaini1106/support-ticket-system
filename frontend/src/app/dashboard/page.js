@@ -14,6 +14,7 @@ import {
   Search,
 } from "lucide-react";
 import Link from "next/link";
+import useAuthUser from "@/hooks/useAuthUser";
 
 const statCards = [
   {
@@ -39,6 +40,39 @@ const statCards = [
     title: "Resolved",
     icon: CheckCircle2,
     color: "bg-emerald-100 text-emerald-600",
+  },
+];
+
+const agentStatCards = [
+  {
+    key: "totalAssigned",
+    title: "Assigned to Me",
+    icon: Ticket,
+    color: "bg-violet-100 text-violet-600",
+  },
+  {
+    key: "open",
+    title: "Open Assigned",
+    icon: AlertCircle,
+    color: "bg-blue-100 text-blue-600",
+  },
+  {
+    key: "inProgress",
+    title: "In Progress",
+    icon: Clock,
+    color: "bg-amber-100 text-amber-600",
+  },
+  {
+    key: "resolved",
+    title: "Resolved",
+    icon: CheckCircle2,
+    color: "bg-emerald-100 text-emerald-600",
+  },
+  {
+    key: "pending",
+    title: "Unassigned Queue",
+    icon: AlertCircle,
+    color: "bg-rose-100 text-rose-600",
   },
 ];
 
@@ -74,45 +108,58 @@ function formatDate(date) {
   });
 }
 
+async function fetchDashboard(role) {
+  const [statsResponse, ticketsResponse] = await Promise.all([
+    api.get("/dashboard/stats"),
+    api.get("/tickets", {
+      params: {
+        page: 1,
+        limit: 5,
+        sort: "createdAt",
+        ...(role === "AGENT" ? { scope: "assigned" } : {}),
+      },
+    }),
+  ]);
+  const statsData = statsResponse.data?.data ?? statsResponse.data;
+  const ticketData = ticketsResponse.data?.data ?? ticketsResponse.data;
+
+  return {
+    stats: {
+      total: statsData.total ?? statsData.totalTickets ?? 0,
+      totalAssigned: statsData.totalAssigned ?? statsData.total ?? 0,
+      open: statsData.open ?? statsData.openTickets ?? 0,
+      inProgress: statsData.inProgress ?? statsData.inProgressTickets ?? 0,
+      resolved: statsData.resolved ?? statsData.resolvedTickets ?? 0,
+      pending: statsData.pending ?? 0,
+    },
+    tickets: Array.isArray(ticketData)
+      ? ticketData
+      : ticketData.tickets || [],
+  };
+}
+
 export default function DashboardPage() {
+  const user = useAuthUser();
+  const isAgent = user?.role === "AGENT";
   const [stats, setStats] = useState({
     total: 0,
+    totalAssigned: 0,
     open: 0,
     inProgress: 0,
     resolved: 0,
+    pending: 0,
   });
 
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const visibleStatCards = isAgent ? agentStatCards : statCards;
 
   const loadDashboard = async () => {
     try {
-      const [statsResponse, ticketsResponse] = await Promise.all([
-        api.get("/dashboard/stats"),
-        api.get("/tickets?page=1&limit=5&sort=createdAt"),
-      ]);
-
-      const statsData =
-        statsResponse.data?.data ?? statsResponse.data;
-
-      const ticketData =
-        ticketsResponse.data?.data ?? ticketsResponse.data;
-
-      setStats({
-        total: statsData.total ?? statsData.totalTickets ?? 0,
-        open: statsData.open ?? statsData.openTickets ?? 0,
-        inProgress:
-          statsData.inProgress ?? statsData.inProgressTickets ?? 0,
-        resolved:
-          statsData.resolved ?? statsData.resolvedTickets ?? 0,
-      });
-
-      const ticketList = Array.isArray(ticketData)
-        ? ticketData
-        : ticketData.tickets || [];
-
-      setTickets(ticketList);
+      const dashboard = await fetchDashboard(user?.role);
+      setStats(dashboard.stats);
+      setTickets(dashboard.tickets);
     } catch (err) {
       console.error("Dashboard error:", err);
 
@@ -133,22 +180,13 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
+    if (!user) return undefined;
     let active = true;
-    Promise.all([
-      api.get("/dashboard/stats"),
-      api.get("/tickets?page=1&limit=5&sort=createdAt"),
-    ])
-      .then(([statsResponse, ticketsResponse]) => {
+    fetchDashboard(user.role)
+      .then((dashboard) => {
         if (!active) return;
-        const statsData = statsResponse.data?.data ?? statsResponse.data;
-        const ticketData = ticketsResponse.data?.data ?? ticketsResponse.data;
-        setStats({
-          total: statsData.total ?? statsData.totalTickets ?? 0,
-          open: statsData.open ?? statsData.openTickets ?? 0,
-          inProgress: statsData.inProgress ?? statsData.inProgressTickets ?? 0,
-          resolved: statsData.resolved ?? statsData.resolvedTickets ?? 0,
-        });
-        setTickets(Array.isArray(ticketData) ? ticketData : ticketData.tickets || []);
+        setStats(dashboard.stats);
+        setTickets(dashboard.tickets);
       })
       .catch((requestError) => {
         if (active) {
@@ -166,7 +204,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [user]);
 
   return (
     <div className="space-y-7">
@@ -178,11 +216,13 @@ export default function DashboardPage() {
           </p>
 
           <h1 className="mt-1 text-2xl font-bold text-gray-900">
-            Dashboard
+            {isAgent ? "Agent Dashboard" : "Dashboard"}
           </h1>
 
           <p className="mt-1 text-sm text-gray-500">
-            Monitor and manage your support tickets.
+            {isAgent
+              ? "Manage tickets assigned to you and review the unassigned queue."
+              : "Monitor and manage your support tickets."}
           </p>
         </div>
 
@@ -211,11 +251,10 @@ export default function DashboardPage() {
       )}
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {statCards.map((card) => {
+      <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${isAgent ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}>
+        {visibleStatCards.map((card) => {
           const Icon = card.icon;
-
-          return (
+          const cardContent = (
             <div
               key={card.key}
               className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm"
@@ -239,6 +278,16 @@ export default function DashboardPage() {
               </h2>
             </div>
           );
+
+          return isAgent && card.key === "pending" ? (
+            <Link
+              key={card.key}
+              href="/tickets?scope=unassigned&status=OPEN"
+              className="rounded-xl transition hover:-translate-y-0.5"
+            >
+              {cardContent}
+            </Link>
+          ) : cardContent;
         })}
       </div>
 
@@ -247,20 +296,32 @@ export default function DashboardPage() {
         <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-lg font-bold text-gray-900">
-              Recent Tickets
+              {isAgent ? "Tickets Assigned to Me" : "Recent Tickets"}
             </h2>
 
             <p className="mt-1 text-sm text-gray-500">
-              Latest support requests.
+              {isAgent
+                ? "Your most recently assigned support requests."
+                : "Latest support requests."}
             </p>
           </div>
 
-          <Link
-            href="/tickets"
-            className="text-sm font-semibold text-violet-600 hover:text-violet-800"
-          >
-            View all tickets →
-          </Link>
+          <div className="flex flex-wrap gap-4">
+            {isAgent && (
+              <Link
+                href="/tickets?scope=unassigned&status=OPEN"
+                className="text-sm font-semibold text-violet-600 hover:text-violet-800"
+              >
+                Unassigned queue →
+              </Link>
+            )}
+            <Link
+              href="/tickets"
+              className="text-sm font-semibold text-violet-600 hover:text-violet-800"
+            >
+              View all tickets →
+            </Link>
+          </div>
         </div>
 
         {loading ? (
@@ -276,11 +337,13 @@ export default function DashboardPage() {
             </h3>
 
             <p className="mt-1 text-sm text-gray-500">
-              Create your first support ticket.
+              {isAgent
+                ? "No tickets have been assigned to you yet."
+                : "Create your first support ticket."}
             </p>
 
             <Link
-              href="/tickets/create"
+              href="/tickets/new"
               className="mt-4 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
             >
               Create Ticket
@@ -294,6 +357,9 @@ export default function DashboardPage() {
                   <th className="px-5 py-4 font-semibold">
                     Ticket
                   </th>
+                  {isAgent && (
+                    <th className="px-5 py-4 font-semibold">Requester</th>
+                  )}
                   <th className="px-5 py-4 font-semibold">
                     Category
                   </th>
@@ -325,6 +391,11 @@ export default function DashboardPage() {
                       </p>
                     </td>
 
+                    {isAgent && (
+                      <td className="px-5 py-4 text-sm text-gray-600">
+                        {ticket.createdBy?.name || "Unknown"}
+                      </td>
+                    )}
                     <td className="px-5 py-4 text-sm text-gray-600">
                       {ticket.category || "—"}
                     </td>
