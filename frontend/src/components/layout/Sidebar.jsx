@@ -14,32 +14,47 @@ import {
 } from "lucide-react";
 import { logout } from "@/lib/auth";
 import useAuthUser from "@/hooks/useAuthUser";
-
-const navigation = [
-  {
-    label: "OVERVIEW",
-    items: [
-      { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-      { name: "All Tickets", href: "/tickets", icon: Ticket },
-    ],
-  },
-  {
-    label: "MANAGEMENT",
-    items: [
-      { name: "Agents", href: "/agents", icon: Users },
-      { name: "Settings", href: "/settings", icon: Settings },
-    ],
-  },
-];
+import {
+  getAgentsPath,
+  getDashboardPath,
+  getLoginPath,
+  getTicketsPath,
+} from "@/lib/routes";
 
 export default function Sidebar({ open, onClose }) {
   const pathname = usePathname();
   const router = useRouter();
   const user = useAuthUser();
+  const isAgent = user?.role === "AGENT";
+  const dashboardHref = getDashboardPath(user?.role);
+  const ticketsHref = getTicketsPath(user?.role);
+  const agentsHref = getAgentsPath();
+
+  const navigation = [
+    {
+      label: "OVERVIEW",
+      items: [
+        { name: "Dashboard", href: dashboardHref, icon: LayoutDashboard },
+        {
+          name: isAgent ? "All Tickets" : "My Tickets",
+          href: ticketsHref,
+          icon: Ticket,
+        },
+      ],
+    },
+    {
+      label: "MANAGEMENT",
+      items: [
+        ...(isAgent ? [{ name: "Agents", href: agentsHref, icon: Users }] : []),
+        { name: "Settings", href: "/settings", icon: Settings },
+      ],
+    },
+  ];
 
   const handleLogout = () => {
+    const loginHref = getLoginPath(user?.role);
     logout();
-    router.replace("/login");
+    router.replace(loginHref);
   };
 
   // Browser extensions can add attributes to controls before React hydrates.
@@ -58,7 +73,7 @@ export default function Sidebar({ open, onClose }) {
         }`}
       >
         <div className="flex h-[76px] items-center justify-between border-b border-white/10 px-6">
-          <Link href="/dashboard" className="flex items-center gap-3">
+          <Link href={dashboardHref} className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#635bff]">
               <LifeBuoy size={21} />
             </div>
@@ -68,7 +83,7 @@ export default function Sidebar({ open, onClose }) {
                 TicketFlow
               </h1>
               <p className="text-[10px] tracking-widest text-gray-400">
-                SUPPORT PLATFORM
+                {isAgent ? "AGENT PORTAL" : "USER PORTAL"}
               </p>
             </div>
           </Link>
@@ -91,11 +106,12 @@ export default function Sidebar({ open, onClose }) {
               </p>
 
               <div className="space-y-1">
-                {group.items
-                  .filter((item) => item.href !== "/agents" || user?.role === "AGENT")
-                  .map((item) => {
+                {group.items.map((item) => {
                   const Icon = item.icon;
-                  const active = pathname === item.href;
+                  const active =
+                    pathname === item.href ||
+                    (item.href !== dashboardHref &&
+                      pathname.startsWith(`${item.href}/`));
 
                   return (
                     <Link

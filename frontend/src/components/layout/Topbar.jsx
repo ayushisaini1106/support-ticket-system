@@ -7,6 +7,11 @@ import { Bell, ChevronDown, LogOut, Menu, Search } from "lucide-react";
 import api from "@/lib/api";
 import useAuthUser from "@/hooks/useAuthUser";
 import { logout } from "@/lib/auth";
+import {
+  getLoginPath,
+  getTicketDetailPath,
+  getTicketsPath,
+} from "@/lib/routes";
 
 export default function Topbar({ onMenuClick }) {
   const router = useRouter();
@@ -49,7 +54,10 @@ export default function Topbar({ onMenuClick }) {
     const formData = new FormData(event.currentTarget);
     const value = String(formData.get("search") || "").trim();
 
-    router.push(value ? `/tickets?search=${encodeURIComponent(value)}` : "/tickets");
+    const ticketsHref = getTicketsPath(user?.role);
+    router.push(
+      value ? `${ticketsHref}?search=${encodeURIComponent(value)}` : ticketsHref
+    );
     setProfileOpen(false);
     setNotificationsOpen(false);
   };
@@ -83,8 +91,9 @@ export default function Topbar({ onMenuClick }) {
   };
 
   const handleSignOut = () => {
+    const loginHref = getLoginPath(user?.role);
     logout();
-    router.replace("/login");
+    router.replace(loginHref);
   };
 
   const hasUnreadNotifications =
@@ -162,7 +171,7 @@ export default function Topbar({ onMenuClick }) {
               <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
                 <h3 className="font-semibold text-gray-900">Recent updates</h3>
                 <Link
-                  href="/tickets"
+                  href={getTicketsPath(user?.role)}
                   onClick={() => setNotificationsOpen(false)}
                   className="text-xs font-semibold text-violet-700 hover:underline"
                 >
@@ -189,7 +198,12 @@ export default function Topbar({ onMenuClick }) {
                         suppressHydrationWarning
                         onClick={() => {
                           setNotificationsOpen(false);
-                          router.push(`/tickets/${notification.ticketId}`);
+                          router.push(
+                            getTicketDetailPath(
+                              user?.role,
+                              notification.ticketId
+                            )
+                          );
                         }}
                         className="w-full px-4 py-3 text-left hover:bg-gray-50"
                       >

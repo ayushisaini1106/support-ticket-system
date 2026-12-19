@@ -34,7 +34,7 @@ export default function SettingsPage() {
 
   const handleSignOut = () => {
     logout();
-    router.replace("/login");
+    router.replace("/user/login");
   };
 
   return (

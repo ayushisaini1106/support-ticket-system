@@ -5,6 +5,7 @@ const router = express.Router();
 
 const {
   register,
+  registerAgent,
   createAgent,
   login,
   getMe,
@@ -20,6 +21,7 @@ const agentCreationLimiter = rateLimit({
 });
 
 router.post("/register", register);
+router.post("/agent/register", agentCreationLimiter, registerAgent);
 router.post("/agents", agentCreationLimiter, createAgent);
 router.post("/login", login);
 router.get("/me", protect, getMe);

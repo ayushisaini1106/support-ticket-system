@@ -165,6 +165,50 @@ exports.createAgent = async (req, res) => {
   });
 };
 
+exports.registerAgent = async (req, res) => {
+  const configuredSecret = process.env.AGENT_CREATION_SECRET;
+  if (configuredSecret && configuredSecret.length >= 32) {
+    const providedSecret =
+      req.get("x-agent-creation-secret") ||
+      (req.body && typeof req.body.agentSecret === "string"
+        ? req.body.agentSecret.trim()
+        : "");
+    const secretError = getAgentCreationSecretError(providedSecret);
+    if (secretError) {
+      return res
+        .status(secretError.statusCode)
+        .json({ success: false, message: secretError.message });
+    }
+  }
+
+  const account = validateAccount(req.body);
+  if (account.error) return respondWithAccountError(res, account.error);
+
+  const existingUser = await User.findOne({ email: account.email });
+  if (existingUser) {
+    return res.status(409).json({
+      success: false,
+      message: "Email is already registered",
+    });
+  }
+
+  const user = await User.create({ ...account, role: "AGENT" });
+
+  res.status(201).json({
+    success: true,
+    message: "Agent registration successful",
+    data: {
+      token: generateToken(user._id),
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    },
+  });
+};
+
 exports.login = async (req, res) => {
   const { email, password } =
     req.body && typeof req.body === "object" ? req.body : {};

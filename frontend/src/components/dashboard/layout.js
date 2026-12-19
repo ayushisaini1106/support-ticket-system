@@ -13,7 +13,7 @@ export default function DashboardLayout({ children }) {
 
   useEffect(() => {
     if (!getToken()) {
-      router.replace("/login");
+      router.replace("/user/login");
     }
   }, [router]);
 

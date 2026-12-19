@@ -68,7 +68,11 @@ api.interceptors.response.use(
       typeof window !== "undefined"
     ) {
       logout();
-      window.location.replace("/login");
+      window.location.replace(
+        window.location.pathname.startsWith("/agent")
+          ? "/agent/login"
+          : "/user/login"
+      );
     }
 
     return Promise.reject(error);
