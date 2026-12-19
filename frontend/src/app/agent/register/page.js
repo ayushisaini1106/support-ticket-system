@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LifeBuoy, User, Mail, Lock, KeyRound, ShieldCheck } from "lucide-react";
+import { LifeBuoy, User, Mail, Lock, ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import { saveAuth } from "@/lib/auth";
 
@@ -13,7 +13,6 @@ export default function AgentRegisterPage() {
     name: "",
     email: "",
     password: "",
-    agentSecret: "",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -32,9 +31,6 @@ export default function AgentRegisterPage() {
         name: form.name,
         email: form.email,
         password: form.password,
-        ...(form.agentSecret.trim()
-          ? { agentSecret: form.agentSecret.trim() }
-          : {}),
       };
 
       const response = await api.post("/auth/agent/register", payload);
@@ -160,26 +156,6 @@ export default function AgentRegisterPage() {
                   minLength={8}
                   autoComplete="new-password"
                   required
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                Agent Invite Code{" "}
-                <span className="font-normal text-gray-400">(optional)</span>
-              </label>
-              <div className="relative">
-                <KeyRound size={19} className={iconStyle} />
-                <input
-                  type="password"
-                  name="agentSecret"
-                  value={form.agentSecret}
-                  onChange={handleChange}
-                  className="input-field w-full"
-                  style={{ paddingLeft: "48px" }}
-                  placeholder="Only if required by server"
-                  autoComplete="off"
                 />
               </div>
             </div>

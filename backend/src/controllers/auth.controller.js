@@ -166,21 +166,6 @@ exports.createAgent = async (req, res) => {
 };
 
 exports.registerAgent = async (req, res) => {
-  const configuredSecret = process.env.AGENT_CREATION_SECRET;
-  if (configuredSecret && configuredSecret.length >= 32) {
-    const providedSecret =
-      req.get("x-agent-creation-secret") ||
-      (req.body && typeof req.body.agentSecret === "string"
-        ? req.body.agentSecret.trim()
-        : "");
-    const secretError = getAgentCreationSecretError(providedSecret);
-    if (secretError) {
-      return res
-        .status(secretError.statusCode)
-        .json({ success: false, message: secretError.message });
-    }
-  }
-
   const account = validateAccount(req.body);
   if (account.error) return respondWithAccountError(res, account.error);
 

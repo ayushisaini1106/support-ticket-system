@@ -62,9 +62,15 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const requestUrl = error.config?.url || "";
+    const isAuthFormRequest =
+      requestUrl.includes("/auth/login") ||
+      requestUrl.includes("/auth/register") ||
+      requestUrl.includes("/auth/agent/register");
+
     if (
       error.response?.status === 401 &&
-      !error.config?.url?.includes("/auth/login") &&
+      !isAuthFormRequest &&
       typeof window !== "undefined"
     ) {
       logout();
