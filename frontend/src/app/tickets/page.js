@@ -62,7 +62,7 @@ export default function TicketsPage() {
       const params = {
         ...currentFilters,
         page,
-        limit: 2,
+        limit: 5,
         sort: "createdAt",
       };
       if (user?.role !== "AGENT") delete params.scope;
@@ -99,7 +99,7 @@ export default function TicketsPage() {
     const params = {
       ...urlFilters,
       page: 1,
-      limit: 2,
+      limit: 5,
       sort: "createdAt",
     };
     if (user.role !== "AGENT") delete params.scope;
