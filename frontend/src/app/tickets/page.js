@@ -139,8 +139,8 @@ export default function TicketsPage() {
       <form onSubmit={applyFilters} className={`grid gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:grid-cols-2 ${user?.role === "AGENT" ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
         <label className="relative">
           <span className="sr-only">Search tickets</span>
-          <Search size={16} className="absolute left-3 top-3 text-gray-400" />
-          <input value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} placeholder="Search title or description" className="input-field pl-9" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} placeholder="Search title or description" className="input-field" style={{ paddingLeft: "40px" }} />
         </label>
         <select aria-label="Filter by status" value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })} className="input-field">
           <option value="">All statuses</option>
