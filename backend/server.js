@@ -1,59 +1,52 @@
-// require('dotenv').config();
-// const express = require('express');
-
-// const app = express();
-// const PORT = process.env.PORT || 5000;
-
-// app.get('/health', (req, res) => {
-//   res.status(200).json({ status: 'ok', message: 'Backend initialized' });
-// });
-
-// if (require.main === module) {
-//   app.listen(PORT, () => {
-//     console.log(`Server running on port ${PORT}`);
-//   });
-// }
-
-// module.exports = app;
 
 
+require("dotenv").config();
 
+const app = require("./src/app");
+const connectDB = require("./src/config/db");
 
-const express = require("express");
-const cors = require("cors");
+const PORT = process.env.PORT || 5000;
 
-const app = express();
+const startServer = async () => {
+  try {
+    // Check MongoDB connection string
+    if (!process.env.MONGODB_URI) {
+      throw new Error("MONGODB_URI is missing in environment variables");
+    }
 
-const allowedOrigins = [
-  "https://support-ticket-system-r4bi.vercel.app",
-  "https://support-ticket-system-r4bi-bgonru9dj.vercel.app",
-];
+    // Connect to MongoDB
+    await connectDB();
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (
-        !origin ||
-        allowedOrigins.includes(origin) ||
-        /^https:\/\/support-ticket-system-r4bi-[a-z0-9-]+\.vercel\.app$/.test(origin)
-      ) {
-        return callback(null, true);
-      }
+    // Start Express server
+    const server = app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+      console.log(`Health: http://localhost:${PORT}/api/health`);
+    });
 
-      return callback(new Error("Not allowed by CORS"));
-    },
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-  })
-);
+    // Graceful shutdown
+    const shutdown = async (signal) => {
+      console.log(`${signal} received. Shutting down...`);
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+      server.close(async () => {
+        try {
+          const mongoose = require("mongoose");
+          await mongoose.connection.close();
+          console.log("MongoDB connection closed");
+          process.exit(0);
+        } catch (error) {
+          console.error("Shutdown error:", error.message);
+          process.exit(1);
+        }
+      });
+    };
 
-// Keep your existing routes below this line.
-// Example:
-// app.use("/api/auth", authRoutes);
-// app.use("/api/tickets", ticketRoutes);
+    process.on("SIGTERM", () => shutdown("SIGTERM"));
+    process.on("SIGINT", () => shutdown("SIGINT"));
 
-module.exports = app;
+  } catch (error) {
+    console.error("Server startup failed:", error.message);
+    process.exit(1);
+  }
+};
+
+startServer();
