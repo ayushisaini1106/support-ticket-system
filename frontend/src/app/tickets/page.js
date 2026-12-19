@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Plus,
   Search,
@@ -44,6 +44,7 @@ const priorityStyles = {
 };
 
 export default function TicketsPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const searchValue = searchParams.get("search") || "";
   const requestedScope = searchParams.get("scope") || "all";
@@ -140,6 +141,19 @@ export default function TicketsPage() {
     refreshTickets(1, filters);
   };
 
+  const clearFilters = () => {
+    setFilters(initialFilters);
+    setAppliedFilters(initialFilters);
+    setPagination((current) => ({ ...current, page: 1 }));
+
+    if (searchParams.toString()) {
+      router.replace("/tickets");
+      return;
+    }
+
+    refreshTickets(1, initialFilters);
+  };
+
   const deleteTicket = async (ticketId) => {
     if (!window.confirm("Delete this ticket? This cannot be undone.")) return;
 
@@ -205,29 +219,20 @@ export default function TicketsPage() {
               <p className="mt-0.5 text-xs text-slate-500">Narrow down the list using the filters below.</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setFilters(initialFilters);
-              setAppliedFilters(initialFilters);
-              setPagination((current) => ({ ...current, page: 1 }));
-              refreshTickets(1, initialFilters);
-            }}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-violet-700"
-          >
-            <RefreshCw size={13} /> Reset filters
-          </button>
         </div>
 
-        <form onSubmit={applyFilters} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
-          <label className="relative sm:col-span-2 xl:col-span-2">
+        <form
+          onSubmit={applyFilters}
+          className="flex flex-col gap-2.5 xl:flex-row xl:items-center"
+        >
+          <label className="relative min-w-0 xl:flex-[2]">
             <span className="sr-only">Search tickets</span>
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               value={filters.search}
               onChange={(event) => setFilters({ ...filters, search: event.target.value })}
               placeholder="Search title or description"
-              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
             />
           </label>
 
@@ -235,7 +240,7 @@ export default function TicketsPage() {
             aria-label="Filter by status"
             value={filters.status}
             onChange={(event) => setFilters({ ...filters, status: event.target.value })}
-            className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
+            className="h-10 min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-sm text-slate-700 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100 xl:flex-1"
           >
             <option value="">All statuses</option>
             <option value="OPEN">Open</option>
@@ -248,7 +253,7 @@ export default function TicketsPage() {
             aria-label="Filter by priority"
             value={filters.priority}
             onChange={(event) => setFilters({ ...filters, priority: event.target.value })}
-            className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
+            className="h-10 min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-sm text-slate-700 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100 xl:flex-1"
           >
             <option value="">All priorities</option>
             <option value="LOW">Low</option>
@@ -263,7 +268,7 @@ export default function TicketsPage() {
             onChange={(event) => setFilters({ ...filters, category: event.target.value })}
             placeholder="Category"
             maxLength={80}
-            className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
+            className="h-10 min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100 xl:flex-1"
           />
 
           {isAgent && (
@@ -271,7 +276,7 @@ export default function TicketsPage() {
               aria-label="Filter by assignment"
               value={filters.scope}
               onChange={(event) => setFilters({ ...filters, scope: event.target.value })}
-              className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
+              className="h-10 min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-sm text-slate-700 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100 xl:flex-1"
             >
               <option value="all">All tickets</option>
               <option value="assigned">Assigned to me</option>
@@ -279,12 +284,21 @@ export default function TicketsPage() {
             </select>
           )}
 
-          <button
-            type="submit"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 text-sm font-bold text-white shadow-md shadow-violet-600/15 transition hover:bg-violet-700"
-          >
-            <Search size={15} /> Apply filters
-          </button>
+          <div className="flex min-w-0 gap-2 xl:flex-[2]">
+            <button
+              type="submit"
+              className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-violet-600 px-2 text-xs font-bold text-white shadow-md shadow-violet-600/15 transition hover:bg-violet-700"
+            >
+              <Search size={14} /> Apply filters
+            </button>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-600 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"
+            >
+              <RefreshCw size={14} /> Clear filters
+            </button>
+          </div>
         </form>
       </section>
 

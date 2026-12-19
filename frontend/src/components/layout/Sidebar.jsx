@@ -42,6 +42,7 @@ export default function Sidebar({ open, onClose }) {
     router.replace("/login");
   };
 
+  // Browser extensions can add attributes to controls before React hydrates.
   return (
     <>
       {open && (
@@ -72,7 +73,12 @@ export default function Sidebar({ open, onClose }) {
             </div>
           </Link>
 
-          <button onClick={onClose} className="lg:hidden">
+          <button
+            type="button"
+            suppressHydrationWarning
+            onClick={onClose}
+            className="lg:hidden"
+          >
             <X size={20} />
           </button>
         </div>
@@ -129,6 +135,8 @@ export default function Sidebar({ open, onClose }) {
           </div>
 
           <button
+            type="button"
+            suppressHydrationWarning
             onClick={handleLogout}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-400 hover:bg-red-500/10 hover:text-red-400"
           >

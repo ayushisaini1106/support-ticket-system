@@ -90,11 +90,13 @@ export default function Topbar({ onMenuClick }) {
   const hasUnreadNotifications =
     notifications.length > 0 && notifications[0].id !== lastSeenId;
 
+  // Browser extensions can add attributes to controls before React hydrates.
   return (
     <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-[#e9ebf2] bg-white px-5 md:px-8">
       <div className="flex min-w-0 items-center gap-4">
         <button
           type="button"
+          suppressHydrationWarning
           onClick={onMenuClick}
           className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden"
           aria-label="Open menu"
@@ -112,12 +114,14 @@ export default function Topbar({ onMenuClick }) {
             key={searchQuery}
             name="search"
             defaultValue={searchQuery}
+            suppressHydrationWarning
             placeholder="Search tickets..."
             aria-label="Search tickets"
             className="w-40 bg-transparent text-sm outline-none md:w-64"
           />
           <button
             type="submit"
+            suppressHydrationWarning
             className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-500 hover:bg-gray-200"
             aria-label="Submit ticket search"
           >
@@ -134,6 +138,7 @@ export default function Topbar({ onMenuClick }) {
         <div className="relative">
           <button
             type="button"
+            suppressHydrationWarning
             onClick={toggleNotifications}
             className="relative rounded-full p-2 text-gray-500 hover:bg-gray-100"
             aria-label={
@@ -181,6 +186,7 @@ export default function Topbar({ onMenuClick }) {
                     <li key={notification.id}>
                       <button
                         type="button"
+                        suppressHydrationWarning
                         onClick={() => {
                           setNotificationsOpen(false);
                           router.push(`/tickets/${notification.ticketId}`);
@@ -208,6 +214,7 @@ export default function Topbar({ onMenuClick }) {
         <div className="relative">
           <button
             type="button"
+            suppressHydrationWarning
             onClick={() => {
               setProfileOpen((open) => !open);
               setNotificationsOpen(false);
@@ -245,6 +252,7 @@ export default function Topbar({ onMenuClick }) {
               </div>
               <button
                 type="button"
+                suppressHydrationWarning
                 onClick={handleSignOut}
                 className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-red-50 hover:text-red-700"
               >
