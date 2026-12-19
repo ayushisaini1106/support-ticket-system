@@ -7,12 +7,12 @@
 - Database: MongoDB with Mongoose
 - Authentication: JWT bearer tokens
 
-The application stores users, tickets, ticket comments, and activity history in MongoDB. User registration creates a `USER`; only an `AGENT` can view all tickets, change ticket status, assign agents, and access the agent directory.
+The application stores users, tickets, ticket comments, and activity history in MongoDB. Public user registration always creates a `USER`. `AGENT` accounts are provisioned through a private backend secret; agents can view and assign tickets, update ticket status, and access the agent directory.
 
 ## Run locally
 
 1. Install MongoDB Community locally and start the MongoDB service.
-2. In `backend`, copy `.env.example` to `.env`. Use a unique random `JWT_SECRET` and a valid `MONGODB_URI`.
+2. In `backend`, copy `.env.example` to `.env`. Set a unique random `JWT_SECRET`, valid `MONGODB_URI`, and a separate `AGENT_CREATION_SECRET` of at least 32 characters.
 3. Install and start the API:
 
    ```powershell
@@ -36,23 +36,30 @@ Run the frontend production build from the workspace root with `npm run build`. 
 
 ## Create an agent account
 
-Public registration intentionally does not allow choosing a role. Register the account normally, then promote it using an authorized database administrator:
+Public registration intentionally does not allow choosing a role. Configure `AGENT_CREATION_SECRET` on the backend, then use `POST /api/auth/agents` with the same value in the `x-agent-creation-secret` header. Keep the secret out of the frontend and source control. To promote an existing account, send its email only; to create an account, send name, email, and password. Passwords are hashed by the existing `User` model.
 
-```javascript
-db.users.updateOne(
-  { email: "agent@example.com" },
-  { $set: { role: "AGENT" } }
-)
+Example PowerShell request to promote an existing USER account:
+
+```powershell
+$env:AGENT_CREATION_SECRET = Read-Host "Agent creation secret"
+$body = @{ email = "existing-user@example.com" } | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Method Post `
+  -Uri "http://localhost:5000/api/auth/agents" `
+  -Headers @{ "x-agent-creation-secret" = $env:AGENT_CREATION_SECRET } `
+  -ContentType "application/json" `
+  -Body $body
 ```
 
-Sign out and sign back in after changing the role so the client has a fresh user profile and JWT.
+Sign out and sign back in after promotion so the client receives the `AGENT` role. New agents use the regular login form.
 
 ## API overview
 
-- `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
-- `GET /api/dashboard/stats`
+- `POST /api/auth/register` (USER only), `POST /api/auth/agents` (private provisioning secret), `POST /api/auth/login`, `GET /api/auth/me`
+- `GET /api/dashboard/stats` (agent stats use assigned tickets and count open unassigned tickets as pending)
 - `GET /api/notifications` (recent activity on tickets visible to the signed-in user)
-- `GET/POST /api/tickets` (search, status/priority/category filters, pagination)
+- `GET/POST /api/tickets` (search, status/priority/category filters, pagination; agents may filter with `scope=all`, `scope=assigned`, or `scope=unassigned`)
 - `GET/PATCH/DELETE /api/tickets/:id`
 - `POST /api/tickets/:id/comments`
 - `PATCH /api/tickets/:id/assign` (agent only)
@@ -70,6 +77,7 @@ Deploy the `backend` directory to a Node.js host such as Render or Railway. Crea
 - `MONGODB_URI` with the Atlas connection string
 - `JWT_SECRET` with a newly generated, high-entropy secret (do not reuse the example value)
 - `JWT_EXPIRES_IN=1d` (or your chosen duration)
+- `AGENT_CREATION_SECRET` with a separate high-entropy secret of at least 32 characters
 - `CLIENT_URL` with the exact Vercel origin, for example `https://your-project.vercel.app`
 
 Ensure Atlas network access allows the backend host to connect. Do not commit `.env` files.

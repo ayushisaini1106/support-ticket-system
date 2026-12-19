@@ -8,7 +8,8 @@ const priorities = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 const statuses = ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"];
 
 exports.createTicket = async (req, res) => {
-  const { title, description, category, priority } = req.body;
+  const { title, description, category, priority } =
+    req.body && typeof req.body === "object" ? req.body : {};
 
   if (
     typeof title !== "string" ||
@@ -61,10 +62,28 @@ exports.getTickets = async (req, res) => {
   );
 
   const filter = {};
+  const scope = req.query.scope || "all";
+
+  if (!["all", "assigned", "unassigned"].includes(scope)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid ticket scope",
+    });
+  }
 
   // Users can only view their own tickets.
   if (!isAgent(req.user)) {
+    if (req.query.scope !== undefined) {
+      return res.status(403).json({
+        success: false,
+        message: "Ticket scope filters are only available to agents",
+      });
+    }
     filter.createdBy = req.user._id;
+  } else if (scope === "assigned") {
+    filter.assignedAgent = req.user._id;
+  } else if (scope === "unassigned") {
+    filter.assignedAgent = null;
   }
 
   if (req.query.status) {
@@ -185,7 +204,8 @@ exports.updateTicket = async (req, res) => {
     });
   }
 
-  const { title, description, category, priority, status } = req.body;
+  const { title, description, category, priority, status } =
+    req.body && typeof req.body === "object" ? req.body : {};
   const previousStatus = ticket.status;
 
   if (
@@ -293,7 +313,8 @@ exports.deleteTicket = async (req, res) => {
 };
 
 exports.assignTicket = async (req, res) => {
-  const { agentId } = req.body;
+  const { agentId } =
+    req.body && typeof req.body === "object" ? req.body : {};
 
   if (!mongoose.isValidObjectId(agentId)) {
     return res.status(400).json({
@@ -347,7 +368,7 @@ exports.assignTicket = async (req, res) => {
 };
 
 exports.addComment = async (req, res) => {
-  const message = typeof req.body.message === "string"
+  const message = typeof req.body?.message === "string"
     ? req.body.message.trim()
     : "";
 

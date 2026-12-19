@@ -72,6 +72,7 @@ const ticketSchema = new mongoose.Schema(
 );
 
 ticketSchema.index({ createdBy: 1, createdAt: -1 });
+ticketSchema.index({ assignedAgent: 1, createdAt: -1 });
 ticketSchema.index({ status: 1, priority: 1 });
 
 module.exports = mongoose.model("Ticket", ticketSchema);

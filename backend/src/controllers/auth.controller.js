@@ -1,4 +1,5 @@
 
+const crypto = require("node:crypto");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
@@ -8,9 +9,9 @@ const generateToken = (id) => {
   });
 };
 
-exports.register = async (req, res) => {
-  const { name, email, password } = req.body;
-
+const validateAccount = (body) => {
+  const { name, email, password } =
+    body && typeof body === "object" ? body : {};
   if (
     typeof name !== "string" ||
     typeof email !== "string" ||
@@ -19,39 +20,69 @@ exports.register = async (req, res) => {
     !email.trim() ||
     !password
   ) {
-    return res.status(400).json({
-      success: false,
-      message: "Name, email and password are required",
-    });
+    return { error: "Name, email and password are required" };
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-    return res.status(400).json({
-      success: false,
-      message: "A valid email address is required",
-    });
+    return { error: "A valid email address is required" };
   }
 
   if (name.trim().length > 80) {
-    return res.status(400).json({
-      success: false,
-      message: "Name must not exceed 80 characters",
-    });
+    return { error: "Name must not exceed 80 characters" };
   }
 
   if (password.length < 8) {
-    return res.status(400).json({
-      success: false,
-      message: "Password must contain at least 8 characters",
-    });
+    return { error: "Password must contain at least 8 characters" };
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
+  return {
+    name: name.trim(),
+    email: email.trim().toLowerCase(),
+    password,
+  };
+};
 
-  const existingUser = await User.findOne({
-    email: normalizedEmail,
-  });
+const validateEmail = (email) => {
+  if (
+    typeof email !== "string" ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  ) {
+    return { error: "A valid email address is required" };
+  }
+  return { email: email.trim().toLowerCase() };
+};
 
+const getAgentCreationSecretError = (providedSecret) => {
+  const configuredSecret = process.env.AGENT_CREATION_SECRET;
+  if (!configuredSecret || configuredSecret.length < 32) {
+    return {
+      statusCode: 503,
+      message: "Agent account creation is not securely configured",
+    };
+  }
+  if (typeof providedSecret !== "string") {
+    return { statusCode: 401, message: "Invalid agent creation secret" };
+  }
+
+  const providedHash = crypto.createHash("sha256").update(providedSecret).digest();
+  const configuredHash = crypto
+    .createHash("sha256")
+    .update(configuredSecret)
+    .digest();
+
+  return crypto.timingSafeEqual(providedHash, configuredHash)
+    ? null
+    : { statusCode: 401, message: "Invalid agent creation secret" };
+};
+
+const respondWithAccountError = (res, error) =>
+  res.status(400).json({ success: false, message: error });
+
+exports.register = async (req, res) => {
+  const account = validateAccount(req.body);
+  if (account.error) return respondWithAccountError(res, account.error);
+
+  const existingUser = await User.findOne({ email: account.email });
   if (existingUser) {
     return res.status(409).json({
       success: false,
@@ -61,12 +92,7 @@ exports.register = async (req, res) => {
 
   // Public registration always creates a USER.
   // Never accept role from the request body.
-  const user = await User.create({
-    name: name.trim(),
-    email: normalizedEmail,
-    password,
-    role: "USER",
-  });
+  const user = await User.create({ ...account, role: "USER" });
 
   res.status(201).json({
     success: true,
@@ -83,8 +109,65 @@ exports.register = async (req, res) => {
   });
 };
 
+exports.createAgent = async (req, res) => {
+  const secretError = getAgentCreationSecretError(
+    req.get("x-agent-creation-secret")
+  );
+  if (secretError) {
+    return res
+      .status(secretError.statusCode)
+      .json({ success: false, message: secretError.message });
+  }
+
+  const emailResult = validateEmail(req.body && req.body.email);
+  if (emailResult.error) return respondWithAccountError(res, emailResult.error);
+
+  const existingUser = await User.findOne({ email: emailResult.email });
+  if (existingUser) {
+    if (existingUser.role === "AGENT") {
+      return res.status(409).json({
+        success: false,
+        message: "This account is already an agent",
+      });
+    }
+
+    existingUser.role = "AGENT";
+    await existingUser.save();
+    return res.status(200).json({
+      success: true,
+      message: "Existing account promoted to AGENT. Sign in again to refresh your role.",
+      data: {
+        user: {
+          id: existingUser._id,
+          name: existingUser.name,
+          email: existingUser.email,
+          role: existingUser.role,
+        },
+      },
+    });
+  }
+
+  const account = validateAccount(req.body);
+  if (account.error) return respondWithAccountError(res, account.error);
+
+  const user = await User.create({ ...account, role: "AGENT" });
+  res.status(201).json({
+    success: true,
+    message: "Agent account created successfully",
+    data: {
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    },
+  });
+};
+
 exports.login = async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password } =
+    req.body && typeof req.body === "object" ? req.body : {};
 
   if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
     return res.status(400).json({
